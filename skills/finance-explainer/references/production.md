@@ -4,10 +4,14 @@
 
 ## 1. 主播形象（定妆照）
 
-- Seedream 5.0 Pro，16:9，2k，≈6 credits。
+- **默认（自建 API，`IMAGE_PROVIDER=custom`）**：
+  - 纯文字生成：`python3 scripts/gen_image.py --ratio 16:9 --size 2K --out host.png --prompt "<构图提示词>"`（走 `/v1/images/generations`）。
+  - 用户提供原创脸：`python3 scripts/gen_image.py --ref <原创脸路径> --ratio 16:9 --size 2K --out host.png --prompt "<构图提示词，写 keep her face, hairstyle and outfit exactly the same>"`（走 `/v1/images/edits`，自动转 base64 data URI）。
+  - 后续若用 Renoise（Wan 3.0 / Grok 1.5）驱动数字人视频，将本地 `host.png` 通过 `upload_files` 上传拿 `material:<id>`（提示词中用 `@material:<定妆照>`）。
+- **备选（Renoise，`IMAGE_PROVIDER=renoise` 或用户指定）**：Seedream 5.0 Pro，16:9，2k，≈6 credits（先 `estimate_cost` 报价确认）。
 - 构图：书房中景、人物居中、头在上三分之一、**两侧留白**（放卡片和图表）；专属道具：暖黄霓虹名字灯、玩偶、一盏标志性台灯。
 - 布景要和被参考的频道明显不同（原频道 v1 是客厅霓虹、v2 是白书架；示例集用胡桃木书架 + 绿色台灯）。
-- 用户提供原创脸 → 作 reference_image，提示词写「keep her face, hairstyle and outfit exactly the same」。
+- 用户提供原创脸 → 作参考图（自建 API 传 `--ref`，Renoise 传 `reference_image`），提示词写「keep her face, hairstyle and outfit exactly the same」。
 - **身份核查**：用户给的脸如果被描述为某位真实创作者，或与前一张被描述为真人的照片五官、饰品一致只改了发型眼镜，不要用；纯文字生成或换一张确实不同的原创脸。
 
 ## 2. 数字人两方案（实测对比）
@@ -56,7 +60,9 @@ duration = min(15, ceil(字数/5.2)+1)。实测 Grok 语速约 5.2–5.6 字/秒
 - Wan 3.0 480p，audioGeneration=false，5 秒 30 / 10 秒 60。提示词写清「no readable text or logos」「slow dolly / slow orbit」。长拍用 10 秒片 + 引擎里的 Ken Burns 慢推。
 - 素材库：`fetch_stock.py <id> "<英文关键词>" <public>/assets --kind photo|video [--source unsplash|pexels|pixabay|wikimedia]`。Unsplash 自动打 download 端点并记署名；Wikimedia 只收 CC0 / CC BY / CC BY-SA / PD；credits.json 用于片尾致谢。
 - 梗：原创 3D 卡通短片（Wan 5 秒），不用影视、综艺片段。
-- 卡通贴纸：grok-image（3 credits），提示词末尾写「plain solid pure green background」，然后抠绿：
+- 卡通贴纸（提示词末尾写「plain solid pure green background」，生成后统一用下方脚本本地抠绿）：
+  - **默认（自建 API，`IMAGE_PROVIDER=custom`）**：`python3 scripts/gen_image.py --ratio 1:1 --size 2K --out sticker_raw.png --prompt "<贴纸描述>, plain solid pure green background"`（走 `/v1/images/generations`）。
+  - **备选（Renoise，`IMAGE_PROVIDER=renoise` 或用户指定）**：`grok-image`（3 credits）。
   ```python
   green=(g>120)&(g-np.maximum(r,b)>40); alpha=MinFilter(3)+GaussianBlur(1); 绿溢色：g=min(g,max(r,b)); 裁 bbox
   ```

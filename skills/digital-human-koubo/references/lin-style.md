@@ -64,7 +64,9 @@
   - 人物写普通路人，不写名人。
 - **角标**：画面角上自动加「AI 生成画面」（config.brollTag，设成 "" 可关）。
 - **时长**：场景比 5 秒长时自动放慢到最低 0.55 倍，再加 1.02→1.12 慢推。场景超过 9 秒就拆成两个 B-roll 或插一块题板。
-- **贴纸**：GPT Image 2.5 一张 2×2 四宫格（2k，23 积分），本地切成四张、从四角洪泛去掉白底，放 `public/stickers/sticker_0..3.png`。
+- **贴纸**：生成一张 2×2 四宫格白底图，本地切成四张、从四角洪泛去掉白底，放 `public/stickers/sticker_0..3.png`：
+  - **默认（自建 API，`IMAGE_PROVIDER=custom`）**：`python3 scripts/gen_image.py --ratio 1:1 --size 2K --out stickers_grid.png --prompt "<2x2 贴纸四宫格提示词，纯白底>"`（走 `/v1/images/generations`）。
+  - **备选（Renoise，`IMAGE_PROVIDER=renoise` 或用户指定）**：GPT Image 2.5 一张 2×2 四宫格（2k，23 积分，先报价确认）。
 
 ## 四、声音
 

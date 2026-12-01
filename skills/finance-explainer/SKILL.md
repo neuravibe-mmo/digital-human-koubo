@@ -20,6 +20,7 @@ description: 「小Lin说」式财经/科技解说视频工作室：选题打分
 
 ### 0. 准备
 - 检索 key 在 `~/.config/xiaolin-explainer/keys.env`（EXA / TAVILY / SERPER / FIRECRAWL / UNSPLASH / 可选 PEXELS、PIXABAY）。只读这个文件，不要扫描系统找密钥。
+- 生图配置在项目 `.env`（`IMAGE_PROVIDER=custom|renoise`、`IMAGE_API_BASE_URL`、`IMAGE_API_KEY`、`IMAGE_API_MODEL`）：默认 `custom` 走 `scripts/gen_image.py`（`/v1/images/generations` + `/v1/images/edits`），也可切换或指定 `renoise` 保留原 Renoise 生图流程；可用 `python3 scripts/gen_image.py --check` 确认。
 - 引擎：`bash scripts/setup_engine.sh <项目目录>`（复制 templates/engine，node_modules 优先从本机已有 Remotion 项目 `cp -c` 克隆，失败再 npm install）。
 
 ### 1. 选题（references/topic-and-titles.md）
@@ -39,7 +40,9 @@ description: 「小Lin说」式财经/科技解说视频工作室：选题打分
 - **占位：**`python3 scripts/narrate_mimo.py narration.json voice --gap 0.22 --lead 0.3`（MiMo 预设音色，语气说明写进 voice.style）。占位就是占位，正式版换真人音频后整条流水线不变。
 
 ### 5. 数字人（references/production.md）
-- 定妆照：Seedream 5.0 Pro 16:9 2k（≈6），书房中景、两侧留白放图表、有专属道具（霓虹名字灯、玩偶）。用户给了原创脸就作参考图，否则纯文字生成。
+- 定妆照（16:9 2K，书房中景、两侧留白放图表、有专属道具如霓虹名字灯/玩偶；用户给了原创脸就作参考图，否则纯文字生成）：
+  - **默认（自建 API，`IMAGE_PROVIDER=custom`）**：`python3 scripts/gen_image.py --ratio 16:9 --size 2K --out host.png [--ref <原创脸照片>] --prompt "..."`（纯文字走 `/v1/images/generations`，带 `--ref` 走 `/v1/images/edits`）；后续用 Renoise 拍视频时再 `upload_files` 上传拿 `material:<id>`。
+  - **备选（Renoise，`IMAGE_PROVIDER=renoise` 或用户指定）**：Seedream 5.0 Pro 16:9 2k（≈6 credits）。
 - **方案 W（Wan 3.0，音频驱动，便宜）：**参考图 + 该拍音频 → 口型跟着声音走；480p ≈ 6 credits/秒。输出里音频比画面晚 0.23 秒，host.json 的 offset 填 0.23。缺点：眼神偏呆、细节一般。
 - **方案 G（Grok Video 1.5，原生说话，更生动）：**一张图 + 台词写进提示词 → 自带说话声和口型；720p 15 秒 255。之后用 Seed Audio 做「保留节奏换音色」替换成主播声音。适合全屏特写镜头。
 - 小窗（pip）用 3 段 10 秒通用说话循环轮换即可，省掉约 40% 口型费用。
@@ -48,7 +51,7 @@ description: 「小Lin说」式财经/科技解说视频工作室：选题打分
 ### 6. 空镜 / 梗 / 贴纸
 - 空镜：Renoise Wan 3.0 480p 5–10 秒（audioGeneration=false），提示词写「无文字无 logo」；或 `scripts/fetch_stock.py <id> "<关键词>" engine/public/assets --kind photo|video`（自动记 credits.json，片尾署名）。
 - 梗图：原创短片（如「小机器人一群围住大机器人」），不用影视片段。
-- 卡通贴纸：grok-image 纯绿底 → 抠绿成透明 PNG（脚本见 production.md）。
+- 卡通贴纸：纯绿底 → 本地抠绿成透明 PNG（脚本见 production.md）。默认用自建 API `python3 scripts/gen_image.py --ratio 1:1 --size 2K --out sticker.png --prompt "... plain solid pure green background"`；切换 `IMAGE_PROVIDER=renoise` 或用户指定时用 Renoise `grok-image`。
 
 ### 7. 合成
 `python3 scripts/build_timeline.py episode.json voice/timings.json <engine>/public --assets assets.json --host host.json --bgm music/bgm.mp3 --badge "…"` → `npx remotion still Episode out/x.jpg --frame=N` 抽帧检查（含过渡中间帧）→ `npx remotion render Episode out/raw.mp4 --concurrency=6` → ffmpeg `loudnorm=I=-16` + CRF 21 出片。
@@ -63,6 +66,6 @@ description: 「小Lin说」式财经/科技解说视频工作室：选题打分
 - references/visual-grammar.md — 16 种画面语法 ↔ 引擎组件 ↔ 拍表字段
 - references/episode-schema.md — episode.json / host.json / assets.json 字段
 - references/production.md — 数字人两方案、Renoise 提示词与价格、素材来源与授权、抠图、渲染与坑
-- scripts/ — research.py、fetch_stock.py、narrate_mimo.py、align_recording.py、build_timeline.py、setup_engine.sh；频道分析工具 classify.py / sheet.py / copy_stats.py / vtt2txt.py（拆别的频道时用）
+- scripts/ — gen_image.py（自建生图 API / Renoise 双模式）、research.py、fetch_stock.py、narrate_mimo.py、align_recording.py、build_timeline.py、setup_engine.sh；频道分析工具 classify.py / sheet.py / copy_stats.py / vtt2txt.py（拆别的频道时用）
 - templates/engine — Remotion 引擎（Episode 合成、Host、Stage、Overlays、Misc 组件，两代主题）
 - examples/ai-chips — 「中国买不到顶级显卡，为什么还是世界第二 AI 大国」：facts.md、10 分钟拍表、2 分钟拍表、录音稿；examples/svb — 硅谷银行 3.5 分钟拍表

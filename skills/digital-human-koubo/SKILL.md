@@ -24,6 +24,10 @@ description: 用固定的数字人形象（白背心数字人 / 用户本人数�
    - 报工具被关闭 → 不是没装，让用户去连接器设置里打开；报授权过期 → 重新登录授权，不用重装。
 2. **本机环境**（要剪辑时才需要）：`bash scripts/doctor.sh`。有的打 ✓ 不提；缺的它会按 macOS / Windows / Linux 列出多种装法。系统软件让用户自己装，Python 包可以在用户同意后帮装。
 3. **数字人形象**：persona.json 的 reference_material 能用就直接用；当前账号用不了（换了账号、素材过期、别人的包）→ 按 references/new-avatar.md 用用户自己的照片重做。
+4. **生图接口（双模式并存，默认走自建 API，保留 Renoise）**：
+   - `python3 scripts/gen_image.py --check` 查看当前配置（从 `.env` / 环境变量读取 `IMAGE_PROVIDER`、`IMAGE_API_BASE_URL`、`IMAGE_API_KEY`、`IMAGE_API_MODEL`）。
+   - `IMAGE_PROVIDER=custom`（默认）：所有纯文生图走 `/v1/images/generations`，带参考图生图（`--ref`）走 `/v1/images/edits`（自动把本地参考图转 base64 data URI），0 Renoise 积分。
+   - `IMAGE_PROVIDER=renoise`（或用户明确指定用 Renoise 生图）：继续走原 Renoise 生图模型（GPT Image 2.5 等，先报价再生成）。
 
 ### 0. 看内容 → 推荐风格 → 让用户选
 按 `references/style-menu.md`：
@@ -48,7 +52,9 @@ description: 用固定的数字人形象（白背心数字人 / 用户本人数�
 → 打印段数、秒数、预估 credits。full 段 720p（17/秒），pip 段 480p（10/秒）。**主播要裁成半身 / 放大显示、或者 pip 段的主播卡并不小时，所有出镜段一律 720p（`--all-720p`）**：480p 原片只有 400×736，裁半身再铺满大卡会放大 2 倍以上，明显发糊（vibe-knowledge 介绍片因此重拍 4 段，多花 680 积分）。拿 `estimate_cost` 核一次，报给用户等确认。用户本人或动物主播用 persona.json → other_hosts 里的提示词模板。
 
 ### 3. 生成
-tasks.json 每 10 个一批 create_tasks → wait_tasks。要进场景（直播间、门店、街景）时先用 GPT Image 2.5 合成开场画面（人物参考图 + 场景描述，2k 约 23 积分），再把这张图当 Grok 的参考图。
+tasks.json 每 10 个一批 create_tasks → wait_tasks。要进场景（直播间、门店、街景）时先合成开场画面（人物参考图 + 场景描述）：
+- **默认（自建 API，`IMAGE_PROVIDER=custom`）**：`python3 scripts/gen_image.py --ref <人物参考图本地路径> --ratio <比例> --size 2K --out scene_open.png --prompt "<场景与人物融合描述>"`（走 `/v1/images/edits`）→ 若后续视频走 Renoise，再 `upload_files` 上传该图拿到 `material:<id>` 当 Grok 参考图。
+- **备选（Renoise，`IMAGE_PROVIDER=renoise` 或用户指定）**：用 Renoise GPT Image 2.5 合成开场画面（2k 约 23 积分，先报价确认），再把这张图当 Grok 的参考图。
 
 ### 4. 下载（Renoise 美国 CDN 很慢，必须这样下）
 download_results 拿链接 → 整理成 `urls.txt`（每行 `<taskId>.<ext> <url>`）→ `python3 scripts/rangedl.py`：每个文件 6 段 Range 并发、断点续传、下完 ffmpeg 解码校验。
@@ -108,6 +114,7 @@ download_results 拿链接 → 整理成 `urls.txt`（每行 `<taskId>.<ext> <ur
 - references/huazi.md：花字模板 edit.json 字段、九种卡片、三档强度、写法习惯
 - references/lin-style.md：A 小林式的画面语法、13 种场景、流水线、B-roll 提示词、音效档位、踩过的坑
 - scripts：
+  - gen_image.py：生图脚本（默认调用自建 `/v1/images/generations` 与 `/v1/images/edits`，支持 `.env` 与 Renoise 双模式切换）
   - lin_scenes.py：plan.json 转 scenes.json，自动量脸
   - lin_subs.py：字幕
   - lin_sfx.py：earshot 音效
