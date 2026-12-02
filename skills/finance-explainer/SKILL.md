@@ -21,6 +21,9 @@ description: 「小Lin说」式财经/科技解说视频工作室：选题打分
 ### 0. 准备
 - 检索 key 在 `~/.config/xiaolin-explainer/keys.env`（EXA / TAVILY / SERPER / FIRECRAWL / UNSPLASH / 可选 PEXELS、PIXABAY）。只读这个文件，不要扫描系统找密钥。
 - 生图配置在项目 `.env`（`IMAGE_PROVIDER=custom|renoise`、`IMAGE_API_BASE_URL`、`IMAGE_API_KEY`、`IMAGE_API_MODEL`）：默认 `custom` 走 `scripts/gen_image.py`（`/v1/images/generations` + `/v1/images/edits`），也可切换或指定 `renoise` 保留原 Renoise 生图流程；可用 `python3 scripts/gen_image.py --check` 确认。
+- 视频调用模式在项目 `.env`（`VIDEO_PROVIDER=inspect|renoise`，可用 `python3 scripts/export_renoise_curl.py --check` 确认）：
+  - 若 `VIDEO_PROVIDER=inspect`：**保持前面所有逻辑不变**（选题、facts.md、episode.json、音频、定妆照/贴纸生图），但**一到调用 Renoise 生成视频（数字人 / 空镜 / 梗图）就立刻停在那里**，把真实任务写入 JSON 后跑 `python3 scripts/export_renoise_curl.py [--upload <role=本地图片/音频路径>...] --tasks <tasks.json>`，按调用顺序逐条把**已填满真实参数（严禁给模板或 `...` 省略）、不含 Renoise API_KEY** 的全部 `curl` 返回给用户，并明确注明每条 `curl` 需要传哪些图片/音频，然后停止执行后续步骤。
+  - 若 `VIDEO_PROVIDER=renoise`：按原流程走 Renoise MCP。
 - 引擎：`bash scripts/setup_engine.sh <项目目录>`（复制 templates/engine，node_modules 优先从本机已有 Remotion 项目 `cp -c` 克隆，失败再 npm install）。
 
 ### 1. 选题（references/topic-and-titles.md）
@@ -66,6 +69,6 @@ description: 「小Lin说」式财经/科技解说视频工作室：选题打分
 - references/visual-grammar.md — 16 种画面语法 ↔ 引擎组件 ↔ 拍表字段
 - references/episode-schema.md — episode.json / host.json / assets.json 字段
 - references/production.md — 数字人两方案、Renoise 提示词与价格、素材来源与授权、抠图、渲染与坑
-- scripts/ — gen_image.py（自建生图 API / Renoise 双模式）、research.py、fetch_stock.py、narrate_mimo.py、align_recording.py、build_timeline.py、setup_engine.sh；频道分析工具 classify.py / sheet.py / copy_stats.py / vtt2txt.py（拆别的频道时用）
+- scripts/ — gen_image.py（自建生图 API / Renoise 双模式）、export_renoise_curl.py（`VIDEO_PROVIDER=inspect` 时停在 Renoise 前输出完整顺序 `curl`）、research.py、fetch_stock.py、narrate_mimo.py、align_recording.py、build_timeline.py、setup_engine.sh；频道分析工具 classify.py / sheet.py / copy_stats.py / vtt2txt.py（拆别的频道时用）
 - templates/engine — Remotion 引擎（Episode 合成、Host、Stage、Overlays、Misc 组件，两代主题）
 - examples/ai-chips — 「中国买不到顶级显卡，为什么还是世界第二 AI 大国」：facts.md、10 分钟拍表、2 分钟拍表、录音稿；examples/svb — 硅谷银行 3.5 分钟拍表

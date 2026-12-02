@@ -1,6 +1,7 @@
 # 制作手册：数字人、素材、合成
 
 价格是 2026-10-21 实测（Renoise credits）。生成前一律 estimate_cost → 给用户看模型、提示词、数量、总价 → 等明确同意。
+> **若 `.env` 设了 `VIDEO_PROVIDER=inspect`**：完整生成真实的定妆照、音频及全部视频任务 JSON（`host_tasks.json` / `broll_tasks.json`），然后**停在调用 Renoise 之前**，用 `python3 scripts/export_renoise_curl.py --upload reference_image=<定妆照> [--upload reference_audio=<音频>...] --tasks <host_tasks.json> [--tasks <broll_tasks.json>]` 按调用顺序逐条输出**填满真实内容且不含 API_KEY** 的全部 `curl`（并明确标注每条需传入的图片/音频），交给用户后停止。
 
 ## 1. 主播形象（定妆照）
 

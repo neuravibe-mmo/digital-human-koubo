@@ -18,7 +18,9 @@ description: 用固定的数字人形象（白背心数字人 / 用户本人数�
 
 ### 准备：先检查，有就跳过，缺才引导安装（每次新对话第一次用时做）
 **原则：已经装好的一句话带过，不让用户重装；缺什么才给装法，装法给多种，先放用户当前用的那种。** 详细装法在 references/install.md。
-1. **Renoise MCP**：直接调 `get_account`。
+1. **Renoise MCP**（先运行 `python3 scripts/export_renoise_curl.py --check` 看 `VIDEO_PROVIDER`）：
+   - 若 `VIDEO_PROVIDER=inspect`（当前 `.env` 已设）：**跳过调用 Renoise `get_account`，保持前面所有步骤逻辑不变**（写稿、生图、切段、`build_tasks.py` 生成真实 `tasks.json` / B-roll 任务 JSON），但**一到需要调用 Renoise 的步骤就立刻停在那里**，运行 `python3 scripts/export_renoise_curl.py [--upload <role=本地图片/音频路径>...] --tasks <tasks.json> [--tasks <broll_tasks.json>]`，按调用先后顺序逐条把**已填满真实内容（严禁省略或给模板占位符）、不含 Renoise API_KEY** 的全部 `curl` 返回给用户，并明确注明每条 `curl` 需要传哪些图片/音频文件。
+   - 若 `VIDEO_PROVIDER=renoise`：直接调 `get_account`：
    - 成功 → 只说一句「Renoise 已连接，余额 X 积分」，接着干活。
    - 工具不存在 / 未连接 → 停下引导安装。用户还没有 Renoise 账号时，注册链接一律给 https://renoise.ai/mcp?utm_medium=xcom&utm_source=official（原样给出，保留 utm 追踪参数，不要改写成 renoise.ai 首页）。然后把用户当前客户端的装法放第一个并标「推荐」，下面列出其他方式（Claude 桌面端/网页连接器、Claude Code 插件、Codex `codex mcp add`、OpenClaw、Cursor 等通用远程 MCP 配置、renoise.ai/plugin 官网），让用户自己挑。装完让用户重开对话或重连，再调一次确认。
    - 报工具被关闭 → 不是没装，让用户去连接器设置里打开；报授权过期 → 重新登录授权，不用重装。
@@ -52,7 +54,8 @@ description: 用固定的数字人形象（白背心数字人 / 用户本人数�
 → 打印段数、秒数、预估 credits。full 段 720p（17/秒），pip 段 480p（10/秒）。**主播要裁成半身 / 放大显示、或者 pip 段的主播卡并不小时，所有出镜段一律 720p（`--all-720p`）**：480p 原片只有 400×736，裁半身再铺满大卡会放大 2 倍以上，明显发糊（vibe-knowledge 介绍片因此重拍 4 段，多花 680 积分）。拿 `estimate_cost` 核一次，报给用户等确认。用户本人或动物主播用 persona.json → other_hosts 里的提示词模板。
 
 ### 3. 生成
-tasks.json 每 10 个一批 create_tasks → wait_tasks。要进场景（直播间、门店、街景）时先合成开场画面（人物参考图 + 场景描述）：
+- **若 `VIDEO_PROVIDER=inspect`**：先完成上面全部真实准备（`build_tasks.py` 生成完整 `tasks.json`；需要进场景的先用 `scripts/gen_image.py` 生成真实开场图；需要 B-roll 的也把全部真实 B-roll 任务写成 `broll_tasks.json`），然后**停在此处不调用 Renoise**，运行 `python3 scripts/export_renoise_curl.py` 把需要调用 Renoise 的每一步（`upload_files` → `estimate_cost` → 按每 10 个一批拆开的多次 `create_tasks`）**逐条输出完整填好真实参数的 `curl`（不含 `API_KEY`）**，并在每条 `curl` 上方明确说明需要传入的本地图片/音频文件，直接返回给用户并结束。
+- **若 `VIDEO_PROVIDER=renoise`**：tasks.json 每 10 个一批 create_tasks → wait_tasks。要进场景（直播间、门店、街景）时先合成开场画面（人物参考图 + 场景描述）：
 - **默认（自建 API，`IMAGE_PROVIDER=custom`）**：`python3 scripts/gen_image.py --ref <人物参考图本地路径> --ratio <比例> --size 2K --out scene_open.png --prompt "<场景与人物融合描述>"`（走 `/v1/images/edits`）→ 若后续视频走 Renoise，再 `upload_files` 上传该图拿到 `material:<id>` 当 Grok 参考图。
 - **备选（Renoise，`IMAGE_PROVIDER=renoise` 或用户指定）**：用 Renoise GPT Image 2.5 合成开场画面（2k 约 23 积分，先报价确认），再把这张图当 Grok 的参考图。
 
@@ -115,6 +118,7 @@ download_results 拿链接 → 整理成 `urls.txt`（每行 `<taskId>.<ext> <ur
 - references/lin-style.md：A 小林式的画面语法、13 种场景、流水线、B-roll 提示词、音效档位、踩过的坑
 - scripts：
   - gen_image.py：生图脚本（默认调用自建 `/v1/images/generations` 与 `/v1/images/edits`，支持 `.env` 与 Renoise 双模式切换）
+  - export_renoise_curl.py：当 `VIDEO_PROVIDER=inspect` 时停在 Renoise 调用前，按调用顺序逐条输出填满真实内容且不含 API_KEY 的全部 `curl`（并标明每条需传入的图片/音频）
   - lin_scenes.py：plan.json 转 scenes.json，自动量脸
   - lin_subs.py：字幕
   - lin_sfx.py：earshot 音效
